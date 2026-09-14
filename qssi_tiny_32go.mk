@@ -54,6 +54,9 @@ BOARD_AVB_ENABLE := true
 # Set SYSTEMEXT_SEPARATE_PARTITION_ENABLE if was not already set (set earlier via build.sh).
 SYSTEMEXT_SEPARATE_PARTITION_ENABLE ?= false
 
+# Disable Dynamic System Update
+PRODUCT_NO_DYNAMIC_SYSTEM_UPDATE := true
+
 ##############################Go configs###########################################
 #Go variant flag
 TARGET_HAS_LOW_RAM := true
