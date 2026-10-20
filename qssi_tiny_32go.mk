@@ -5,6 +5,18 @@ TARGET_BOARD_PLATFORM := qssi
 TARGET_BOARD_SUFFIX := _tiny_32go
 TARGET_BOOTLOADER_BOARD_NAME := qssi_tiny_32go
 
+#Enable low RAM optimizations
+TARGET_IS_QLMD := true
+TARGET_HAS_LOW_RAM := true
+
+ifeq ($(TARGET_IS_QLMD), true)
+$(call soong_config_set,qcomfeatureconfig,target_qlmd,$(TARGET_IS_QLMD))
+endif
+
+ifeq ($(TARGET_IS_QLMD), true)
+TARGET_TELEPHONY_DATA_ONLY := true
+endif
+
 # Skip VINTF checks for kernel configs since we do not have kernel source
 PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS := false
 
@@ -103,9 +115,9 @@ PRODUCT_BUILD_PRODUCT_IMAGE := true
 PRODUCT_BUILD_SUPER_PARTITION := false
 PRODUCT_BUILD_RAMDISK_IMAGE := true
 ifeq ($(SYSTEMEXT_SEPARATE_PARTITION_ENABLE), true)
-BOARD_AVB_VBMETA_SYSTEM := system system_ext product
+BOARD_AVB_VBMETA_SYSTEM := system system_ext product init_boot
 else
-BOARD_AVB_VBMETA_SYSTEM := system product
+BOARD_AVB_VBMETA_SYSTEM := system product init_boot
 endif
 BOARD_AVB_VBMETA_SYSTEM_KEY_PATH := external/avb/test/data/testkey_rsa2048.pem
 BOARD_AVB_VBMETA_SYSTEM_ALGORITHM := SHA256_RSA2048
@@ -139,26 +151,36 @@ $(call inherit-product, device/qcom/qssi_tiny_32go/common.mk)
 #Inherit all except heap growth limit from phone-xhdpi-2048-dalvik-heap.mk
 PRODUCT_PROPERTY_OVERRIDES  += \
 	dalvik.vm.heapstartsize=8m \
-	dalvik.vm.heapsize=512m \
-	dalvik.vm.heaptargetutilization=0.75 \
-	dalvik.vm.heapminfree=512k \
-	dalvik.vm.heapmaxfree=8m
-
+        dalvik.vm.heapminfree=512k
+ifneq ($(TARGET_IS_QLMD),true)
+PRODUCT_PROPERTY_OVERRIDES  += \
+        dalvik.vm.heapsize=512m \
+        dalvik.vm.heaptargetutilization=0.75 \
+        dalvik.vm.heapmaxfree=8m
+else
+PRODUCT_PROPERTY_OVERRIDES  += \
+        dalvik.vm.heapsize=256m \
+        dalvik.vm.heaptargetutilization=0.85 \
+        dalvik.vm.heapmaxfree=6m
+endif #TARGET_IS_QLMD
 
 PRODUCT_NAME := $(VENDOR_QTI_DEVICE)
 PRODUCT_DEVICE := $(VENDOR_QTI_DEVICE)
 PRODUCT_BRAND := qti
 PRODUCT_MODEL := qssi system image for arm64
 
-PRODUCT_EXTRA_VNDK_VERSIONS := 30 33 34
+PRODUCT_EXTRA_VNDK_VERSIONS := 33 34
 
 #Initial bringup flags
 TARGET_USES_AOSP := false
 TARGET_USES_AOSP_FOR_AUDIO := false
 TARGET_USES_QCOM_BSP := false
 
+ifneq ($(TARGET_IS_QLMD),true)
 TARGET_USES_NQ_NFC := true
-
+else
+TARGET_USES_NQ_NFC := false
+endif #TARGET_IS_QLMD
 
 # default is nosdcard, S/W button enabled in resource
 PRODUCT_CHARACTERISTICS := nosdcard
@@ -246,19 +268,25 @@ PRODUCT_PACKAGES += \
     android.hardware.contexthub@1.0-service
 
 # system prop for enabling QFS (QTI Fingerprint Solution)
+ifneq ($(TARGET_IS_QLMD),true)
 PRODUCT_PROPERTY_OVERRIDES += \
     persist.vendor.qfp=true
-
+else
+PRODUCT_PROPERTY_OVERRIDES += \
+    persist.vendor.qfp=false
+endif #TARGET_IS_QLMD
 
 # USB default HAL
 PRODUCT_PACKAGES += \
     android.hardware.usb@1.0-service
 
 #PASR HAL and APP
+ifneq ($(TARGET_IS_QLMD),true)
 PRODUCT_PACKAGES += \
     vendor.qti.power.pasrmanager@1.0-service \
     vendor.qti.power.pasrmanager@1.0-impl \
     pasrservice
+endif #TARGET_IS_QLMD
 
 # Kernel modules install path
 KERNEL_MODULES_INSTALL := dlkm
@@ -296,10 +324,6 @@ endif
 # Enable support for APEX updates
 $(call inherit-product, $(SRC_TARGET_DIR)/product/updatable_apex.mk)
 
-# Enable virtual A/B compression
-$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/android_t_baseline.mk)
-PRODUCT_VIRTUAL_AB_COMPRESSION_METHOD := gz
-
 ifeq ($(SYSTEMEXT_SEPARATE_PARTITION_ENABLE), false)
 PRODUCT_PACKAGES += \
     qti_skip_mount.cfg
@@ -307,8 +331,15 @@ endif
 
 # Include mainline components and QSSI whitelist
 ifeq (true,$(call math_gt_or_eq,$(SHIPPING_API_LEVEL),29))
-  PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS := true
+  PRODUCT_ENFORCE_ARTIFACT_PATH_REQUIREMENTS := relaxed
 endif
+
+# Include generic_ramdisk.mk to package snapuserd in generic ramdisk
+$(call inherit-product, $(SRC_TARGET_DIR)/product/generic_ramdisk.mk)
+
+# Enable virtual A/B compression
+$(call inherit-product, $(SRC_TARGET_DIR)/product/virtual_ab_ota/vabc_features.mk)
+PRODUCT_VIRTUAL_AB_COMPRESSION_METHOD := lz4
 
 # Enable allowlist for some aosp packages that should not be scanned in a "stopped" state
 # Some CTS test case failed after enabling feature config_stopSystemPackagesByDefault
