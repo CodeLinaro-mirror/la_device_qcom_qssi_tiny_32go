@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Copyright (c) Qualcomm Technologies, Inc. and/or its subsidiaries.
+    SPDX-License-Identifier: BSD-3-Clause-Clear
+-->
+<config>
+
+    <disabled-in-sku package="com.android.healthconnect.controller" />
+    <disabled-in-sku package="com.android.photopicker" />
+    <disabled-in-sku package="com.android.federatedcompute.services" />
+    <disabled-in-sku package="com.android.ondevicepersonalization.services" />
+
+</config>
