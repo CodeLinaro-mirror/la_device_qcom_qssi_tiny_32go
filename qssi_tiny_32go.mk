@@ -61,6 +61,11 @@ PRODUCT_NO_DYNAMIC_SYSTEM_UPDATE := true
 #Go variant flag
 TARGET_HAS_LOW_RAM := true
 
+# Secure Element is required by the Shikra Go vendor configuration even though
+# handheld_system.mk omits it for low-RAM products.
+PRODUCT_PACKAGES += \
+    SecureElement
+
 TARGET_SYSTEM_PROP := device/qcom/qssi_tiny_32go/system.prop
 
 # Enable DM file preopting to reduce first boot time
