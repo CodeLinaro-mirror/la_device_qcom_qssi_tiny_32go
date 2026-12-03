@@ -54,9 +54,17 @@ BOARD_AVB_ENABLE := true
 # Set SYSTEMEXT_SEPARATE_PARTITION_ENABLE if was not already set (set earlier via build.sh).
 SYSTEMEXT_SEPARATE_PARTITION_ENABLE ?= false
 
+# Disable Dynamic System Update
+PRODUCT_NO_DYNAMIC_SYSTEM_UPDATE := true
+
 ##############################Go configs###########################################
 #Go variant flag
 TARGET_HAS_LOW_RAM := true
+
+# Secure Element is required by the Shikra Go vendor configuration even though
+# handheld_system.mk omits it for low-RAM products.
+PRODUCT_PACKAGES += \
+    SecureElement
 
 TARGET_SYSTEM_PROP := device/qcom/qssi_tiny_32go/system.prop
 
@@ -303,6 +311,9 @@ ifneq ($(strip $(TARGET_BUILD_VARIANT)),user)
 PRODUCT_COPY_FILES += \
     device/qcom/qssi_tiny_32go/init.qcom.testscripts.sh:$(TARGET_COPY_OUT_PRODUCT)/etc/init.qcom.testscripts.sh
 endif
+
+PRODUCT_COPY_FILES += \
+    device/qcom/qssi_tiny_32go/qti-packages-disabled.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/sysconfig/qti-packages-disabled.xml
 
 #Enable full treble flag
 PRODUCT_FULL_TREBLE_OVERRIDE := true
